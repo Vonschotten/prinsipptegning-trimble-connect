@@ -1,0 +1,10 @@
+{
+  "title": "Prinsipptegning",
+  "description": "Vis SVG fra en IFC-egenskap på valgt objekt.",
+  "url": "https://vonschotten.github.io/prinsipptegning-trimble-connect/index.html",
+  "icon": "https://vonschotten.github.io/prinsipptegning-trimble-connect/icon.svg",
+  "type": "panel",
+  "extensionType": [
+    "3dviewer"
+  ]
+}

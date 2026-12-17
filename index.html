@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://components.connect.trimble.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Prinsipptegning</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.svg" alt="" width="32" height="32" />
+        <h1>Prinsipptegning</h1>
+        <span id="mode">Kobler til</span>
+      </header>
+      <section id="local" hidden>
+        <label for="example">Testobjekt</label>
+        <select id="example">
+          <option value="0">OV01 · Overvannskum DN 1500</option>
+          <option value="1">OV02 · Overvannskum DN 1200</option>
+          <option value="2">OV 200 · Ledning uten tegning</option>
+          <option value="3">Lim inn egen SVG-tekst</option>
+        </select>
+        <div id="editor" hidden>
+          <textarea
+            id="paste"
+            rows="4"
+            spellcheck="false"
+            aria-label="Egen SVG-tekst"
+            placeholder="Lim inn &lt;svg …&gt;…&lt;/svg&gt; eller Base64"
+          ></textarea
+          ><button id="show">Vis tegning</button>
+        </div>
+      </section>
+      <section class="source">
+        <div id="meta" aria-live="polite">Venter på objektvalg</div>
+        <button
+          id="refresh"
+          title="Les valgt objekt på nytt"
+          aria-label="Oppdater"
+        >
+          ↻
+        </button>
+      </section>
+      <select
+        id="choice"
+        hidden
+        aria-label="Velg egenskapssett med tegning"
+      ></select>
+      <div
+        id="stage"
+        tabindex="0"
+        aria-label="Tegning. Bruk pluss, minus og piltaster for å navigere."
+      >
+        <div role="status" id="message">Henter egenskaper …</div>
+        <img
+          id="drawing"
+          draggable="false"
+          alt="Prinsipptegning for valgt objekt"
+          hidden
+        />
+      </div>
+      <div class="tools">
+        <button id="out" aria-label="Zoom ut">−</button
+        ><output id="scale">100 %</output
+        ><button id="in" aria-label="Zoom inn">+</button>
+        <button id="fit">Tilpass</button>
+      </div>
+      <div id="origin"></div>
+      <details id="settings">
+        <summary>IFC-egenskaper</summary>
+        <label for="field">Navn på egenskap</label
+        ><input id="field" value="Prinsipptegning" maxlength="255" />
+        <label for="pset">Egenskapssett (valgfritt)</label
+        ><input id="pset" placeholder="Alle egenskapssett" maxlength="255" />
+        <button id="apply">Bruk innstillinger</button>
+        <p id="available"></p>
+      </details>
+    </main>
+    <script src="demo.js"></script>
+    <script src="svg.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
