@@ -50,7 +50,8 @@ async function sectionAxis() {
   }
   if (sectionFlip && !small) pick = 1 - pick;
   const d = cands[pick];
-  console.log("[Prinsipptegning] akse", JSON.stringify({ min, max, position, c, d, method }));
+  const r = (v) => v && [v.x, v.y, v.z].map((n) => +n.toFixed(2)).join(",");
+  window.sectionDebug = "bb " + r(min) + " / " + r(max) + " · pos " + r(position);
   return { c, d, ex, ey, ez, len: Math.hypot(ex, ey), method };
 }
 
@@ -84,12 +85,14 @@ async function sectionPlane(along) {
       positionY: a.c.y * 1000,
       positionZ: a.c.z * 1000,
     });
-    console.log("[Prinsipptegning] plan", JSON.stringify(await api.viewer.getSectionPlanes()));
-    console.log("[Prinsipptegning] kamera", JSON.stringify(await api.viewer.getCamera()));
-    $("sectionInfo").textContent = sectionText(
-      a,
-      along ? "Lengdesnitt" : "Tverrsnitt",
-    );
+    const pl = (await api.viewer.getSectionPlanes()).map((p) =>
+      [p.positionX, p.positionY, p.positionZ, p.directionX, p.directionY, p.directionZ]
+        .map((n) => +(+n).toFixed(2)).join(","));
+    const cam = await api.viewer.getCamera();
+    $("sectionInfo").textContent =
+      sectionText(a, along ? "Lengdesnitt" : "Tverrsnitt") +
+      " · " + window.sectionDebug + " · plan " + pl.join(" | ") +
+      " · kamera " + JSON.stringify(cam).slice(0, 300);
   } catch (e) {
     $("sectionInfo").textContent = "Kunne ikke lage snitt: " + e.message;
   }
