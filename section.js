@@ -17,7 +17,7 @@ window.onViewerEvent = (event, data) => {
 };
 function setSectionTarget(target) {
   sectionTarget = target;
-  for (const id of ["along", "across", "box", "flip"])
+  for (const id of ["along", "across", "box", "flip", "dims", "cover"])
     $(id).disabled = !target;
   // Tøm status og retning bare når et annet objekt velges.
   if (!target) return;

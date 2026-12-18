@@ -230,7 +230,13 @@ async function update() {
         "Fant ingen objektdata. Kontroller at modellen er ferdig lastet.",
       );
     render(obj, id);
-    window.setSectionTarget?.({ modelId, id, position: obj.position });
+    window.setSectionTarget?.({
+      modelId,
+      id,
+      position: obj.position,
+      properties: obj.properties,
+      name: obj.name || obj.product?.name,
+    });
   } catch {
     if (token === revision)
       reset(
