@@ -13,6 +13,7 @@ let api,
   y = 0,
   drag,
   pending;
+const lengthProfile=LengthProfile.attach($("lp"),()=>api?.viewer);
 function transform() {
   const maxX = ((scale - 1) * stage.clientWidth) / 2,
     maxY = ((scale - 1) * stage.clientHeight) / 2;
@@ -111,6 +112,7 @@ function clearImage(message) {
   for (const id of ["in", "out", "fit"]) $(id).disabled = true;
 }
 function reset(meta, msg) {
+  lengthProfile.set();
   drawings = [];
   choice.hidden = true;
   choice.replaceChildren();
@@ -143,7 +145,9 @@ function display() {
   }
 }
 choice.onchange = display;
-function render(obj, id) {
+function render(obj, id, modelId) {
+  const ids=[...new Set((obj.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="common").flatMap(p=>p.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="localid"&&typeof p.value==="string"&&p.value.trim()).map(p=>p.value.trim()))];
+  lengthProfile.set(ids.length===1?ids[0]:ids.length===0?obj.globalId:null,modelId);
   const props = (obj.properties || []).flatMap((p) => p.properties || []);
   const name =
     obj.name ||
@@ -228,7 +232,7 @@ async function update() {
         "ID " + id,
         "Fant ingen objektdata. Kontroller at modellen er ferdig lastet.",
       );
-    render(obj, id);
+    render(obj, id, modelId);
   } catch {
     if (token === revision)
       reset(
