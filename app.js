@@ -239,7 +239,8 @@ async function update() {
       );
   }
 }
-function selectionChanged(event) {
+function selectionChanged(event, data) {
+  window.onViewerEvent?.(event, data);
   if (event !== "viewer.onSelectionChanged" || !api) return;
   ++revision;
   reset("Leser utvalg", "Henter egenskaper …");
