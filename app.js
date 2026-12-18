@@ -147,7 +147,9 @@ function display() {
 choice.onchange = display;
 function render(obj, id, modelId) {
   const ids=[...new Set((obj.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="common").flatMap(p=>p.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="localid"&&typeof p.value==="string"&&p.value.trim()).map(p=>p.value.trim()))];
-  lengthProfile.set(ids.length===1?ids[0]:ids.length===0?obj.globalId:null,modelId);
+  let profileFields=(obj.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="va_profilgrunnlag")
+    .flatMap(p=>p.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="profilgrunnlag");
+  lengthProfile.set(ids.length===1?ids[0]:ids.length===0?obj.globalId:null,modelId,profileFields);
   const props = (obj.properties || []).flatMap((p) => p.properties || []);
   const name =
     obj.name ||

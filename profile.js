@@ -19,6 +19,7 @@ const LengthProfile=(()=>{
   const valid=rs=>Array.isArray(rs)&&rs.length<100000&&rs.every(r=>Array.isArray(r)&&r.length===4&&r.every(fin)&&r[0]>=-1e-5&&r[0]<r[1]&&r[1]<=L+1e-5&&r.slice(2).every(z=>Math.abs(z)<1e5));
   if(!valid(d.crown)||!d.crown.length||!Array.isArray(d.roads)||d.roads.length>25||!Array.isArray(d.terrain)||d.terrain.length>25)throw Error("Ugyldige profilkurver.");
   for(const m of [...d.roads,...d.terrain]) if(!safe(m.name)||!safe(m.file)||!valid(m.segments))throw Error("Ugyldig profilgrunnlag.");
+  if(d.bottom!==undefined&&!valid(d.bottom))throw Error("Ugyldig nedre rørkontur.");
   if(d.trench!=null){
    const t=d.trench;
    if(!safe(t.material)||![t.idMm,t.odMm].every(Number.isFinite)||t.idMm<=0||t.idMm>=t.odMm||t.odMm>12000)throw Error("Ugyldige tverrsnittsmål.");
@@ -52,7 +53,7 @@ const LengthProfile=(()=>{
   return best;
  }
  function draw(d,road,alt,ground){
-  const all=[d.crown,...d.roads.map(r=>r.segments),ground?.segments||[]];
+  const all=[d.crown,d.bottom||[],...d.roads.map(r=>r.segments),ground?.segments||[]];
   const values=[...d.axis.map(p=>p[1])];
   for(const a of all)for(const r of a)values.push(r[2],r[3]);
   let lo=Infinity,hi=-Infinity;for(const v of values){lo=Math.min(lo,v);hi=Math.max(hi,v);}
@@ -79,9 +80,17 @@ const LengthProfile=(()=>{
    ["#171717",2.5,"","Slitelag "+(road?.name||"–"),road?.segments||[]],
    ...(alt?[["#505050",2,"8 4",alt.name,alt.segments]]:[]),
    ...(ground?[["#555",2,"2 4",ground.name,ground.segments]]:[]),
-   ["#222",1.9,"","Utvendig topp rør",d.crown],
+   ["#222",2,"",d.bottom?.length?"Ytterkontur rør":"Utvendig topp rør",d.crown],
    ["#333",1.5,"5 4","Innvendig rørbunn",d.axis.slice(1).map((p,i)=>[d.axis[i][0],p[0],d.axis[i][1],p[1]])]
   ];
+  if(d.bottom?.length){
+   const top=split(d.crown), base=split(d.bottom);
+   if(top.length===1&&base.length===1&&Math.abs(top[0][0][0]-base[0][0][0])<.0001&&Math.abs(top[0].at(-1)[0]-base[0].at(-1)[0])<.0001){
+    const ring=[...top[0],...base[0].slice().reverse()].map(([s,z])=>f(x(s))+","+f(y(z))).join(" ");
+    svg+='<polygon fill="#dedede" points="'+ring+'"/>';
+   }
+   for(const l of base)svg+=pl(l,"#222",2);
+  }
   for(const [c,w,dash,_,rs] of legend)for(const l of split(rs))svg+=pl(l,c,w,dash);
   svg+=tt(A+5,y(start)+18,"Start "+fmt(start,3),'font-size="12"')+tt(B-5,y(end)+18,"Slutt "+fmt(end,3),'font-size="12" text-anchor="end"');
   const q=road?cover(road.segments,d.crown):null;
@@ -106,8 +115,7 @@ const LengthProfile=(()=>{
   const $=s=>el.querySelector("[data-"+s+"]");
   const [r,a,g]=["road","alt","ground"].map($);
   const ab=el.querySelector("#lp-long-tab"),bb=el.querySelector("#lp-cut-tab");
-  const input=$("import").querySelector("input"), ver=$("version").querySelector("input");
-  let d=null,current=null,seq=0,fileSeq=0,ready=false,trench=null,tab=0,binding=null;
+  let d=null,ready=false,trench=null,tab=0,lastPayload=null,lastModel=null;
   const opt=(text,value)=>new Option(text,value);
   const model=()=>r.value===""?null:d.roads[Number(r.value)];
   const restoreTab=(idx,focus=false)=>{
@@ -121,7 +129,7 @@ const LengthProfile=(()=>{
    b.onkeydown=e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();restoreTab(e.key==="Home"?0:e.key==="End"?1:1-i,true);}};
   });
   function init(data){
-   d=check(data);binding=null;trench=null;$("trench").replaceChildren();
+   d=check(data);trench=null;$("trench").replaceChildren();
    r.replaceChildren(...d.roads.map((m,i)=>opt(m.name+(m.segments.length?"":" (ingen treff)"),i)));
    if(!r.options.length)r.add(opt("Ingen vegdata",""));
    const m=d.roads.findIndex(o=>o.name==="P5_V31"&&o.segments.length),f=d.roads.findIndex(o=>o.segments.length);
@@ -174,40 +182,30 @@ const LengthProfile=(()=>{
    };
   }
   r.onchange=()=>{trench?.roadChanged();paint();};a.onchange=g.onchange=paint;
-  async function selected(id,modelId){
-   current=[id,modelId];const k=++seq;
-   ready=false;$("tabs").hidden=true;$("version").hidden=true;$("bind").hidden=true;
-   if(!d){$("msg").textContent="Last profilfila lokalt og velg røret eller stikningslinja.";return;}
-   if(!id){$("msg").textContent="Velg røret eller stikningslinja i 3D.";return;}
-   if(![ext(d.pipe),ext(d.line)].includes(ext(id))){$("msg").textContent="Den lastede profilfila gjelder et annet objekt.";return;}
+  function selected(id,modelId,fields){
+   ready=false;$("tabs").hidden=true;
+   if(!id){$("msg").textContent="Velg røret eller stikningslinja med profilgrunnlag i 3D.";return;}
    if(!embedded){
     try{
-     const m=await viewer().getLoadedModel(modelId);if(k!==seq)return;
-     if(!(d.modelVersionId||binding)||(d.modelVersionId||binding)!==m.versionId){
-      if(typeof m.versionId==="string"&&m.versionId){ver.value=m.versionId;$("version").hidden=false;}
-      const name=typeof m.name==="string"?m.name.toLowerCase():"";
-      if(!d.modelVersionId&&!binding&&name&&Array.isArray(d.reviewFileNames)&&d.reviewFileNames.some(n=>typeof n==="string"&&n.toLowerCase()===name)&&typeof m.versionId==="string"&&m.versionId){
-       $("bind").hidden=false;
-       $("bindconfirm").onclick=()=>{if(k!==seq)return;binding=m.versionId;selected(id,modelId);};
-      }
-      throw Error("Profilfila er ikke knyttet til gjeldende modellversjon.");
+     if(!Array.isArray(fields)||!fields.length){$("msg").textContent="Valgt objekt har ikke profilgrunnlag. Bruk en IFC-fil med profilgrunnlag.";return;}
+     if(fields.length!==1||typeof fields[0].value!=="string") throw Error("Tvetydig eller ugyldig profilgrunnlag i valgt objekt.");
+     const code=fields[0].value.trim();
+     if(code.length>180000||!/^b64:[A-Za-z0-9+/]+={0,2}$/.test(code)) throw Error("Profilgrunnlaget er ufullstendig eller har feil format.");
+     if(lastPayload!==code||lastModel!==modelId){
+      const bytes=Uint8Array.from(atob(code.slice(4)),c=>c.charCodeAt(0));
+      const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+      if(data.origin!=="ifc-property"||![ext(data.pipe),ext(data.line)].includes(ext(id))) throw Error("IFC-profilen hører ikke til dette objektet.");
+      init(data);lastPayload=code;lastModel=modelId;
      }
-    }catch(e){if(k===seq)$("msg").textContent=e.message||"Kan ikke kontrollere modellversjon.";return;}
+    }catch(e){$("msg").textContent=e.message||"Kunne ikke lese profilgrunnlag.";return;}
    }
+   if(!d||![ext(d.pipe),ext(d.line)].includes(ext(id))){$("msg").textContent="Profilgrunnlaget hører ikke til valgt objekt.";return;}
    ready=true;initTrench();$("tabs").hidden=false;restoreTab(tab);
-   $("msg").textContent=d.name+" · "+(ext(id)===ext(d.line)?"Stikningslinje":"Rør")+" · "+d.basis;
+   $("msg").textContent=d.name+" · "+(ext(id)===ext(d.line)?"Stikningslinje":"Rør")+" · Profilgrunnlag fra IFC · "+d.basis;
    paint();
   }
-  input.onchange=async()=>{
-   const k=++fileSeq;
-   try{
-    const file=input.files[0];if(!file)return;if(file.size>3e6)throw Error("Profilfila er for stor.");
-    const json=JSON.parse(await file.text());if(k!==fileSeq)return;
-    init(json);selected(...(current||[]));
-   }catch(e){if(k!==fileSeq)return;d=null;trench=null;++seq;ready=false;$("tabs").hidden=true;$("version").hidden=true;$("bind").hidden=true;$("msg").textContent=e.message||"Ugyldig profilfil.";}
-  };
   if(embedded){
-   $("import").hidden=true;$("demo").hidden=false;init(embedded);
+   $("demo").hidden=false;init(embedded);
    $("pipe").onclick=()=>selected(d.pipe);$("line").onclick=()=>selected(d.line);$("other").onclick=()=>selected("unmatched");
    selected(d.pipe);
   }else selected();
