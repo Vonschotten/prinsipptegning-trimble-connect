@@ -131,17 +131,73 @@ window.onViewerEvent = (event, data) => {
   placeCover(g, p.position);
 };
 
+// Lagret overdekning fra IFC (GH_Prinsipptegning): punkt med minste overdekning
+// fra topp rør utvendig til topp veg. Krav: minst 1,0 m.
+const COVER_MIN = 1.0;
+function storedCover() {
+  const x = num(propValue("PT13_Overdekning_min_X")),
+    y = num(propValue("PT13_Overdekning_min_Y")),
+    top = num(propValue("PT14_Topp_veg_Z")),
+    pipe = num(propValue("PT15_Topp_rør_utv_Z"));
+  if ([x, y, top, pipe].some((v) => v === undefined)) return null;
+  return { x, y, top, pipe, cover: top - pipe };
+}
+
+async function drawCover(P, pipeTop, cover, note) {
+  const warn = cover < COVER_MIN;
+  const s = mm({ x: P.x, y: P.y, z: pipeTop }),
+    e = mm({ x: P.x, y: P.y, z: P.top });
+  await addMarkups("addMeasurementMarkups", [
+    { color: warn ? RED : BLUE, start: s, end: e, mainLineStart: s, mainLineEnd: e },
+  ]);
+  const text =
+    (warn ? "⚠ " : "") +
+    "Min. overdekning " + nb(cover) + " m" +
+    (warn ? " < krav 1,0 m" : " (krav 1,0 m OK)") + note;
+  await addMarkups("addTextMarkup", [
+    {
+      color: warn ? RED : BLUE,
+      text,
+      start: mm({ x: P.x, y: P.y, z: (pipeTop + P.top) / 2 }),
+      end: mm({ x: P.x, y: P.y, z: P.top + 3 }),
+    },
+  ]);
+  return text;
+}
+
 async function addCover() {
   const info = $("sectionInfo");
   try {
+    const st = storedCover();
+    if (st) {
+      const text = await drawCover({ x: st.x, y: st.y, top: st.top }, st.pipe, st.cover, "");
+      info.textContent = text + " · topp rør utv. " + nb(st.pipe) + " · topp veg " + nb(st.top);
+      info.classList.toggle("warn", st.cover < COVER_MIN);
+      return;
+    }
+    // Uten lagrede verdier: brukeren klikker på vegoverflaten.
     const g = await pipeGeometry();
     g.id = sectionTarget.id;
     pendingCover = g;
-    info.textContent = "Klikk på vegoverflaten over røret.";
+    info.textContent =
+      "Objektet mangler lagret overdekning. Last vegmodellen og klikk på vegoverflaten over røret.";
   } catch (err) {
     info.textContent = "Kunne ikke måle overdekning: " + err.message;
   }
 }
+
+// Varsel i panelet når et objekt med for liten overdekning velges.
+const prevSetTarget = window.setSectionTarget;
+window.setSectionTarget = setSectionTarget = (target) => {
+  prevSetTarget(target);
+  if (!$("sectionInfo").textContent) $("sectionInfo").classList.remove("warn");
+  const w = $("coverWarn");
+  const st = target ? storedCover() : null;
+  w.hidden = !(st && st.cover < COVER_MIN);
+  if (!w.hidden)
+    w.textContent =
+      "⚠ Minste overdekning " + nb(st.cover) + " m er under kravet på 1,0 m (topp rør utv. – topp veg).";
+};
 
 async function placeCover(g, P) {
   const info = $("sectionInfo");
@@ -155,24 +211,11 @@ async function placeCover(g, P) {
     // Topp rør antas i midthøyde + halv diameter; fallretningen er ukjent.
     const top = c.z + g.D / 2;
     const cover = P.z - top;
-    const s = mm({ x: A.x, y: A.y, z: top }),
-      e = mm({ x: A.x, y: A.y, z: P.z });
-    await addMarkups("addMeasurementMarkups", [
-      { color: RED, start: s, end: e, mainLineStart: s, mainLineEnd: e },
-    ]);
     const tol = (g.dz / 2) * (Math.abs(t) / (g.Lh / 2 || 1));
-    const text =
-      "Overdekning ca. " + nb(cover) + " m (antatt, ±" + nb(tol) + " m)";
-    await addMarkups("addTextMarkup", [
-      {
-        color: BLUE,
-        text,
-        start: mm({ x: A.x, y: A.y, z: (top + P.z) / 2 }),
-        end: mm({ x: A.x, y: A.y, z: P.z + 1 }),
-      },
-    ]);
-    info.textContent =
-      text + " · usikkerheten skyldes at fallretningen ikke er kjent";
+    const text = await drawCover(
+      { x: A.x, y: A.y, top: P.z }, top, cover, " (antatt, ±" + nb(tol) + " m)");
+    info.textContent = text + " · usikkerheten skyldes at fallretningen ikke er kjent";
+    info.classList.toggle("warn", cover < COVER_MIN);
   } catch (err) {
     info.textContent = "Kunne ikke måle overdekning: " + err.message;
   }

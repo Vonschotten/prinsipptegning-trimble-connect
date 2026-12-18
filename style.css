@@ -220,3 +220,17 @@ summary {
   overflow-wrap: anywhere;
   padding-bottom: 8px;
 }
+.warnbox {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border: 1px solid #e0a0a0;
+  border-radius: 6px;
+  background: #fdecec;
+  color: #a00;
+  font-size: 13px;
+  font-weight: 600;
+}
+#sectionInfo.warn {
+  color: #a00;
+  font-weight: 600;
+}
