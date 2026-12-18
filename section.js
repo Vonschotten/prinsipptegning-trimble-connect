@@ -2,6 +2,8 @@
 // Snitt langs og på tvers av valgt objekt (for eksempel en stikkrenne).
 // Retningen utledes fra objektets avgrensningsboks (meter) og plasseringspunkt.
 // Snittplan og snittboks i Workspace API oppgis i millimeter.
+const within = (p, ms = 3000) =>
+  Promise.race([p, new Promise((r) => setTimeout(() => r("tidsavbrudd"), ms))]);
 let sectionTarget = null,
   sectionFlip = false;
 
@@ -71,30 +73,37 @@ function sectionText(a, what) {
 }
 
 async function sectionPlane(along) {
+  const info = $("sectionInfo");
   try {
-    const a = await sectionAxis();
+    const a = await within(sectionAxis());
+    if (a === "tidsavbrudd") throw Error("avgrensningsboks svarte ikke");
     // Lengdesnitt: normal vinkelrett på renna i plan. Tverrsnitt: normal langs renna.
     const n = along ? { x: -a.d.y, y: a.d.x } : { x: a.d.x, y: a.d.y };
-    await api.viewer.removeSectionBox().catch(() => {});
-    await api.viewer.removeSectionPlanes();
-    await api.viewer.addSectionPlane({
-      directionX: n.x,
-      directionY: n.y,
-      directionZ: 0,
-      positionX: a.c.x * 1000,
-      positionY: a.c.y * 1000,
-      positionZ: a.c.z * 1000,
-    });
-    const pl = (await api.viewer.getSectionPlanes()).map((p) =>
+    const text = sectionText(a, along ? "Lengdesnitt" : "Tverrsnitt");
+    info.textContent = text + " · " + window.sectionDebug;
+    await within(api.viewer.removeSectionBox().catch(() => {}));
+    await within(api.viewer.removeSectionPlanes());
+    const added = await within(
+      api.viewer.addSectionPlane({
+        directionX: n.x,
+        directionY: n.y,
+        directionZ: 0,
+        positionX: a.c.x * 1000,
+        positionY: a.c.y * 1000,
+        positionZ: a.c.z * 1000,
+      }),
+    );
+    const pl = await within(api.viewer.getSectionPlanes());
+    const fmt = (p) =>
       [p.positionX, p.positionY, p.positionZ, p.directionX, p.directionY, p.directionZ]
-        .map((n) => +(+n).toFixed(2)).join(","));
-    const cam = await api.viewer.getCamera();
-    $("sectionInfo").textContent =
-      sectionText(a, along ? "Lengdesnitt" : "Tverrsnitt") +
-      " · " + window.sectionDebug + " · plan " + pl.join(" | ") +
-      " · kamera " + JSON.stringify(cam).slice(0, 300);
+        .map((v) => +(+v).toFixed(3))
+        .join(",");
+    info.textContent =
+      text + " · " + window.sectionDebug +
+      " · lagt til " + (Array.isArray(added) ? added.map(fmt).join(" | ") : added) +
+      " · plan " + (Array.isArray(pl) ? pl.map(fmt).join(" | ") : pl);
   } catch (e) {
-    $("sectionInfo").textContent = "Kunne ikke lage snitt: " + e.message;
+    info.textContent = "Kunne ikke lage snitt: " + e.message;
   }
 }
 
