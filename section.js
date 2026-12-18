@@ -7,13 +7,19 @@ const within = (p, ms = 3000) =>
 let sectionTarget = null,
   sectionFlip = false;
 
+let sectionLastKey = "";
 function setSectionTarget(target) {
-  if (target && sectionTarget && target.id === sectionTarget.id && target.modelId === sectionTarget.modelId) return;
   sectionTarget = target;
-  sectionFlip = false;
   for (const id of ["along", "across", "box", "flip"])
     $(id).disabled = !target;
-  $("sectionInfo").textContent = "";
+  // Tøm status og retning bare når et annet objekt velges.
+  if (!target) return;
+  const key = target.modelId + ":" + target.id;
+  if (key !== sectionLastKey) {
+    sectionLastKey = key;
+    sectionFlip = false;
+    $("sectionInfo").textContent = "";
+  }
 }
 
 async function sectionAxis() {
