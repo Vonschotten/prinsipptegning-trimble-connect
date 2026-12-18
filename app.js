@@ -13,7 +13,6 @@ let api,
   y = 0,
   drag,
   pending;
-const probe=ModelProbe.attach($("probe"),()=>api);
 function transform() {
   const maxX = ((scale - 1) * stage.clientWidth) / 2,
     maxY = ((scale - 1) * stage.clientHeight) / 2;
@@ -112,7 +111,6 @@ function clearImage(message) {
   for (const id of ["in", "out", "fit"]) $(id).disabled = true;
 }
 function reset(meta, msg) {
-  probe.selected(null);
   drawings = [];
   choice.hidden = true;
   choice.replaceChildren();
@@ -145,8 +143,7 @@ function display() {
   }
 }
 choice.onchange = display;
-function render(obj, id, modelId) {
-  probe.selected(modelId,obj.name||obj.product?.name||"Valgt objekt");
+function render(obj, id) {
   const props = (obj.properties || []).flatMap((p) => p.properties || []);
   const name =
     obj.name ||
@@ -231,7 +228,7 @@ async function update() {
         "ID " + id,
         "Fant ingen objektdata. Kontroller at modellen er ferdig lastet.",
       );
-    render(obj, id, modelId);
+    render(obj, id);
   } catch {
     if (token === revision)
       reset(
@@ -240,8 +237,7 @@ async function update() {
       );
   }
 }
-function selectionChanged(event, data) {
-  if(event==="extension.accessToken")probe.permission(data);
+function selectionChanged(event) {
   if (event !== "viewer.onSelectionChanged" || !api) return;
   ++revision;
   reset("Leser utvalg", "Henter egenskaper …");
@@ -277,7 +273,6 @@ async function start() {
     if (!api.viewer?.getSelection || !api.viewer?.getObjectProperties)
       throw Error("Viewer API mangler");
     $("mode").textContent = "Tilkoblet";
-    probe.models();
     await update();
   } catch {
     api = null;

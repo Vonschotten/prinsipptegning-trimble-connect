@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; connect-src https://eu.api.trimble.com https://us-east.api.trimble.com https://eu-gb.api.trimble.com https://ap-au.api.trimble.com https://ap-sg.api.trimble.com https://*.tdata-cdn.com https://*.trimble.com; script-src 'self' https://components.connect.trimble.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self' https://components.connect.trimble.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"
     />
-    <title>Prinsipptegning og VA-profiler</title>
+    <title>Prinsipptegning</title>
     <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="profile.css?v=4"><link rel="stylesheet" href="design.css?v=4"></head>
+  </head>
   <body>
     <main>
       <header>
@@ -17,17 +17,6 @@
         <h1>Prinsipptegning</h1>
         <span id="mode">Kobler til</span>
       </header>
-<section id="probe" class="lp">
- <div class="lp-label">VA / LESETEST</div>
- <h2>Test modelltilgang</h2>
- <p>Velg én stikkrenne i 3D og én IFC-vegmodell her. Testen leser bare filstart for å bekrefte IFC-tilgang. Den endrer ikke prosjektet.</p>
- <p data-selected aria-live="polite">Velg stikkrenna i 3D.</p>
- <label>Vegmodell <select data-model disabled><option>Velg modell</option></select></label>
- <label>Prosjektregion <select data-region><option value="eu">Europa (EU)</option><option value="us-east">Nord-Amerika</option><option value="eu-gb">Storbritannia</option><option value="ap-au">Australia</option><option value="ap-sg">Asia</option></select></label>
- <button data-run type="button" disabled>Test modelltilgang</button>
- <p data-summary aria-live="polite"></p>
- <ul data-rows></ul>
-</section>
       <section id="local" hidden>
         <label for="example">Testobjekt</label>
         <select id="example">
@@ -94,6 +83,6 @@
     </main>
     <script src="demo.js"></script>
     <script src="svg.js"></script>
-    <script src="probe.js?v=5"></script><script src="app.js?v=5"></script>
+    <script src="app.js"></script>
   </body>
 </html>
