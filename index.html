@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' https://components.connect.trimble.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; connect-src https://eu.api.trimble.com https://us-east.api.trimble.com https://eu-gb.api.trimble.com https://ap-au.api.trimble.com https://ap-sg.api.trimble.com https://*.tdata-cdn.com https://*.trimble.com; script-src 'self' https://components.connect.trimble.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"
     />
     <title>Prinsipptegning og VA-profiler</title>
     <link rel="stylesheet" href="style.css" />
@@ -17,55 +17,17 @@
         <h1>Prinsipptegning</h1>
         <span id="mode">Kobler til</span>
       </header>
-<section id="lp" class="lp">
- <div class="lp-label">VA / PROSJEKTERINGSKONTROLL</div>
- <h2>Stikkrenneprofiler</h2>
- <p class="lp-message" data-msg aria-live="polite"></p>
- <div data-demo hidden class="lp-demo">
-  <span>Simulert 3D-utvalg:</span>
-  <button data-pipe type="button">Klikk røret</button><button data-line type="button">Klikk stikningslinja</button><button data-other type="button">Klikk annet objekt</button>
- </div>
- <div data-tabs hidden>
-  <div role="tablist" aria-label="Tegningstype">
-   <button type="button" role="tab" id="lp-long-tab" aria-controls="lp-long" aria-selected="true">Lengdeprofil</button>
-   <button type="button" role="tab" id="lp-cut-tab" aria-controls="lp-cut" aria-selected="false" tabindex="-1">Grøftesnitt</button>
-  </div>
-  <div id="lp-long" role="tabpanel" aria-labelledby="lp-long-tab" data-long>
-   <div data-controls>
-    <div class="lp-selects">
-     <label>Vegmodell<select data-road></select></label>
-     <label>Sammenlign med<select data-alt></select></label>
-     <label>Terreng<select data-ground></select></label>
-    </div>
-    <div class="lp-swipe"><div data-chart></div></div>
-    <p class="lp-message" data-note></p>
-    <p class="lp-message" data-cursor aria-live="off"></p>
-    <div class="lp-actions"><button type="button" data-save>Last ned SVG</button><button type="button" data-min>Åpne snitt ved minste overdekning</button></div>
-   </div>
-  </div>
-  <div id="lp-cut" role="tabpanel" aria-labelledby="lp-cut-tab" data-cut hidden>
-   <p class="lp-message" data-cutstatus></p>
-   <div data-trench></div>
-  </div>
- </div>
+<section id="probe" class="lp">
+ <div class="lp-label">VA / LESETEST</div>
+ <h2>Test modelltilgang</h2>
+ <p>Velg én stikkrenne i 3D og én IFC-vegmodell her. Testen leser bare filstart for å bekrefte IFC-tilgang. Den endrer ikke prosjektet.</p>
+ <p data-selected aria-live="polite">Velg stikkrenna i 3D.</p>
+ <label>Vegmodell <select data-model disabled><option>Velg modell</option></select></label>
+ <label>Prosjektregion <select data-region><option value="eu">Europa (EU)</option><option value="us-east">Nord-Amerika</option><option value="eu-gb">Storbritannia</option><option value="ap-au">Australia</option><option value="ap-sg">Asia</option></select></label>
+ <button data-run type="button" disabled>Test modelltilgang</button>
+ <p data-summary aria-live="polite"></p>
+ <ul data-rows></ul>
 </section>
-<template id="trench-template"><div class="workspace">
-<figure><div class="svg-scroll" data-xs="sheet" tabindex="0" aria-label="Målsatt tegning. På liten skjerm kan tegningen rulles sidelengs."></div><figcaption>Kontrollskisse, ikke arbeidsgrunnlag. På smal skjerm kan du dra tegningen sidelengs.</figcaption></figure>
-<aside><h2>Snitt og forutsetninger</h2><p class="hint">Stasjon i horisontal avstand fra IFC-start. Verdiene under beskriver en symmetrisk skisse, ikke godkjente prosjektmål.</p>
-<fieldset><legend>Plassering langs ledningen</legend>
-<label>Stasjon (m)<input data-xs="station" type="range" min="0" step=".01" max="0" value="0"></label><div data-xs="stationRead" class="hint"></div>
-</fieldset>
-<fieldset><legend>Grøftemål</legend><div class="fields">
-<label>Bunnbredde (mm)<input data-xs="width" inputmode="decimal" placeholder="Angi mål"></label>
-<label>Fundament (mm)<input data-xs="bed" inputmode="decimal" placeholder="Angi mål"></label>
-<label>Overdekning (mm)<input data-xs="cover" inputmode="decimal" placeholder="Angi mål"></label>
-<label>Lag over rørtopp (mm)<input data-xs="cap" inputmode="decimal" placeholder="Angi mål"></label>
-<label>Sidehelning 1 : n<input data-xs="slope" inputmode="decimal" placeholder="f.eks. 1"></label>
-</div><p class="hint">Overdekning fra utvendig topp rør til valgt nivå. Sidehelning = 1 loddrett : n vannrett. Fundament måles til utvendig bunn rør. Figuren modellerer ikke graveavstivning eller lagene i vegoverbygningen.</p></fieldset>
-<p class="hint">Bruk slitelaget fra valgt vegmodell ved stasjonen i snittet. Øvrige grøftemål angis av deg.</p><p data-xs="road-status" class="hint"></p><div class="actions"><button type="button" data-xs="from-road">Bruk overdekning fra slitelag</button><button type="button" data-xs="example">Vis fiktive eksempelverdier</button><button type="button" data-xs="clear">Tøm grøftemål</button></div>
-<output data-xs="status" aria-live="polite"></output><div class="actions"><button type="button" data-xs="export" class="primary">Last ned SVG</button></div>
-</aside></div>
-</template>
       <section id="local" hidden>
         <label for="example">Testobjekt</label>
         <select id="example">
@@ -132,6 +94,6 @@
     </main>
     <script src="demo.js"></script>
     <script src="svg.js"></script>
-    <script src="trench.js?v=4"></script><script src="profile.js?v=4"></script><script src="app.js?v=4"></script>
+    <script src="probe.js?v=5"></script><script src="app.js?v=5"></script>
   </body>
 </html>

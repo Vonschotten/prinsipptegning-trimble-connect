@@ -13,7 +13,7 @@ let api,
   y = 0,
   drag,
   pending;
-const lengthProfile=LengthProfile.attach($("lp"),()=>api?.viewer);
+const probe=ModelProbe.attach($("probe"),()=>api);
 function transform() {
   const maxX = ((scale - 1) * stage.clientWidth) / 2,
     maxY = ((scale - 1) * stage.clientHeight) / 2;
@@ -112,7 +112,7 @@ function clearImage(message) {
   for (const id of ["in", "out", "fit"]) $(id).disabled = true;
 }
 function reset(meta, msg) {
-  lengthProfile.set();
+  probe.selected(null);
   drawings = [];
   choice.hidden = true;
   choice.replaceChildren();
@@ -146,10 +146,7 @@ function display() {
 }
 choice.onchange = display;
 function render(obj, id, modelId) {
-  const ids=[...new Set((obj.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="common").flatMap(p=>p.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="localid"&&typeof p.value==="string"&&p.value.trim()).map(p=>p.value.trim()))];
-  let profileFields=(obj.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="va_profilgrunnlag")
-    .flatMap(p=>p.properties||[]).filter(p=>p.name?.trim().toLowerCase()==="profilgrunnlag");
-  lengthProfile.set(ids.length===1?ids[0]:ids.length===0?obj.globalId:null,modelId,profileFields);
+  probe.selected(modelId,obj.name||obj.product?.name||"Valgt objekt");
   const props = (obj.properties || []).flatMap((p) => p.properties || []);
   const name =
     obj.name ||
@@ -243,7 +240,8 @@ async function update() {
       );
   }
 }
-function selectionChanged(event) {
+function selectionChanged(event, data) {
+  if(event==="extension.accessToken")probe.permission(data);
   if (event !== "viewer.onSelectionChanged" || !api) return;
   ++revision;
   reset("Leser utvalg", "Henter egenskaper …");
@@ -279,6 +277,7 @@ async function start() {
     if (!api.viewer?.getSelection || !api.viewer?.getObjectProperties)
       throw Error("Viewer API mangler");
     $("mode").textContent = "Tilkoblet";
+    probe.models();
     await update();
   } catch {
     api = null;
