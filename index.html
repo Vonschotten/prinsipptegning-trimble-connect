@@ -71,6 +71,19 @@
         <button id="fit">Tilpass</button>
       </div>
       <div id="origin"></div>
+      <section id="sections" hidden>
+        <div class="tools">
+          <button id="along" disabled>Lengdesnitt</button
+          ><button id="across" disabled>Tverrsnitt</button
+          ><button id="box" disabled>Snittboks</button>
+        </div>
+        <div class="tools">
+          <button id="flip" disabled title="Bytt retning hvis snittet havner på tvers">
+            ⇄ Bytt retning</button
+          ><button id="clearSection">Fjern snitt</button>
+        </div>
+        <div id="sectionInfo" aria-live="polite"></div>
+      </section>
       <details id="settings">
         <summary>IFC-egenskaper</summary>
         <label for="field">Navn på egenskap</label
@@ -84,5 +97,6 @@
     <script src="demo.js"></script>
     <script src="svg.js"></script>
     <script src="app.js"></script>
+    <script src="section.js"></script>
   </body>
 </html>

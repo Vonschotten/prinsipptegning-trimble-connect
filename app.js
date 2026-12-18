@@ -111,6 +111,7 @@ function clearImage(message) {
   for (const id of ["in", "out", "fit"]) $(id).disabled = true;
 }
 function reset(meta, msg) {
+  window.setSectionTarget?.(null);
   drawings = [];
   choice.hidden = true;
   choice.replaceChildren();
@@ -229,6 +230,7 @@ async function update() {
         "Fant ingen objektdata. Kontroller at modellen er ferdig lastet.",
       );
     render(obj, id);
+    window.setSectionTarget?.({ modelId, id, position: obj.position });
   } catch {
     if (token === revision)
       reset(
@@ -273,6 +275,7 @@ async function start() {
     if (!api.viewer?.getSelection || !api.viewer?.getObjectProperties)
       throw Error("Viewer API mangler");
     $("mode").textContent = "Tilkoblet";
+    $("sections").hidden = !api.viewer.addSectionPlane;
     await update();
   } catch {
     api = null;
