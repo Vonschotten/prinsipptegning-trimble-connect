@@ -161,7 +161,11 @@ function render(obj, id) {
   const field = $("field").value.trim(),
     pset = $("pset").value.trim();
   try {
-    drawings = findDrawings(obj, field, pset);
+    // Flere egenskaper kan oppgis med komma, f.eks. «Prinsipptegning, Kumbilde».
+    const names = field.split(",").map((n) => n.trim()).filter(Boolean);
+    drawings = (names.length ? names : [""]).flatMap((n) =>
+      findDrawings(obj, n, pset),
+    );
   } catch (e) {
     return clearImage(e.message);
   }

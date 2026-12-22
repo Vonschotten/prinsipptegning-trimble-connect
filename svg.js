@@ -110,10 +110,15 @@ function decodeSvg(value) {
     for (const a of el.attributes) {
       if (
         /^on/i.test(a.localName) ||
-        (a.localName === "href" && !a.value.trim().startsWith("#"))
+        (a.localName === "href" &&
+          !a.value.trim().startsWith("#") &&
+          !(
+            el.localName === "image" &&
+            /^data:image\/(jpeg|png);base64,[a-z0-9+/=\s]+$/i.test(a.value)
+          ))
       )
         throw Error(
-          "Fjern hendelseskode, eksterne lenker og innebygde bilder fra SVG-filen.",
+          "Fjern hendelseskode og eksterne lenker fra SVG-filen. Bilder må være innebygd som JPEG eller PNG.",
         );
     }
   }
