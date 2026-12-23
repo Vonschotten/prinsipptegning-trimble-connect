@@ -1,165 +1,206 @@
 "use strict";
-// Snitt langs og på tvers av valgt objekt (for eksempel en stikkrenne).
-// Retningen utledes fra objektets avgrensningsboks (meter) og plasseringspunkt.
-// Snittplan og snittboks i Workspace API oppgis i millimeter.
-const within = (p, ms = 3000) =>
-  Promise.race([p, new Promise((r) => setTimeout(() => r("tidsavbrudd"), ms))]);
+// Lengdesnitt, tverrsnitt og snittboks for valgt objekt, og kamera rett mot snittet.
+// Aksen kommer fra objectAxis() i geo.js. Snitt oppgis i millimeter.
 let sectionTarget = null,
-  sectionFlip = false;
+  sectionKey = "",
+  sectionFlip = false,
+  lastSection = null,
+  viewSide = 1,
+  cameraMethod = null;
 
-let sectionLastKey = "",
-  lastPick = null;
-// Klikkpunktet på objektet ligger på overflaten, altså nær rørets akse.
-window.onViewerEvent = (event, data) => {
-  if (event !== "viewer.onPicked") return;
-  const p = data?.data ?? data;
-  if (p?.position) lastPick = p;
-};
-function setSectionTarget(target) {
-  sectionTarget = target;
+function setStatus(text, warn = false) {
+  const el = $("sectionInfo");
+  el.textContent = text;
+  el.classList.toggle("warn", warn);
+}
+
+hooks.connect.push((a) => {
+  $("sections").hidden = !a.viewer?.addSectionPlane;
+});
+
+hooks.target.push((t) => {
+  sectionTarget = t;
   for (const id of ["along", "across", "box", "flip", "dims", "cover"])
-    $(id).disabled = !target;
-  // Tøm status og retning bare når et annet objekt velges.
-  if (!target) return;
-  const key = target.modelId + ":" + target.id;
-  if (key !== sectionLastKey) {
-    sectionLastKey = key;
+    $(id).disabled = !t;
+  // Status, retning og siste snitt nullstilles bare når et annet objekt velges.
+  if (!t) return;
+  const k = t.modelId + ":" + t.id;
+  const exact = !!culvertData(t)?.exact;
+  $("flip").hidden = exact;
+  if (k !== sectionKey) {
+    sectionKey = k;
     sectionFlip = false;
-    $("sectionInfo").textContent = "";
+    lastSection = null;
+    $("view").disabled = true;
+    setStatus(exact ? "" : "Objektet mangler innløp og utløp i IFC-en. Retningen anslås.");
   }
-}
+});
 
-async function sectionAxis() {
-  const { modelId, id, position } = sectionTarget;
-  const [item] = await api.viewer.getObjectBoundingBoxes(modelId, [id]);
-  if (!item?.boundingBox) throw Error("Fant ikke avgrensningsboks for objektet.");
-  const { min, max } = item.boundingBox;
-  const c = {
-    x: (min.x + max.x) / 2,
-    y: (min.y + max.y) / 2,
-    z: (min.z + max.z) / 2,
-  };
-  const ex = max.x - min.x,
-    ey = max.y - min.y,
-    ez = max.z - min.z;
-  // To mulige diagonaler i plan. Velg den som går nærmest plasseringspunktet.
-  const cands = [
-    { x: ex, y: ey },
-    { x: ex, y: -ey },
-  ].map((d) => {
-    const l = Math.hypot(d.x, d.y) || 1;
-    return { x: d.x / l, y: d.y / l };
-  });
-  let pick = 0,
-    method = "diagonal, usikker";
-  const small = Math.min(ex, ey) < 0.05 * Math.max(ex, ey);
-  const inside = (p) =>
-    p &&
-    p.x > min.x - 1 && p.x < max.x + 1 &&
-    p.y > min.y - 1 && p.y < max.y + 1;
-  // Plasseringspunkt eller klikkpunkt innenfor boksen avgjør diagonalen.
-  const pickHit =
-    lastPick && (!lastPick.objectRuntimeId || lastPick.objectRuntimeId === id)
-      ? lastPick.position
-      : null;
-  const ref = inside(pickHit) ? pickHit : inside(position) ? position : null;
-  if (small) {
-    cands[0] = ex >= ey ? { x: 1, y: 0 } : { x: 0, y: 1 };
-    method = "akse";
-  } else if (ref) {
-    const px = ref.x - c.x,
-      py = ref.y - c.y;
-    const off = cands.map((d) => Math.abs(px * d.y - py * d.x));
-    pick = off[1] < off[0] ? 1 : 0;
-    // Nær senteret skiller ikke punktet diagonalene.
-    method =
-      Math.abs(off[0] - off[1]) < 0.15
-        ? "usikker, klikk nærmere en ende"
-        : ref === pickHit
-          ? "klikkpunkt"
-          : "plasseringspunkt";
-  }
-  if (sectionFlip && !small) pick = 1 - pick;
-  const d = cands[pick];
-  return { c, d, ex, ey, ez, len: Math.hypot(ex, ey), method };
-}
-
-function sectionText(a, what) {
+function axisText(a, what) {
+  if (a.exact) return what + " · " + a.method;
   const deg = ((Math.atan2(a.d.y, a.d.x) * 180) / Math.PI).toFixed(1);
-  return (
-    what +
-    " · retning " +
-    deg +
-    "° (" +
-    a.method +
-    (sectionFlip ? ", byttet" : "") +
-    ")"
-  );
+  return what + " · retning " + deg + "° (" + a.method + (sectionFlip ? ", byttet" : "") + ")";
+}
+
+async function removeSections() {
+  await quiet(api.viewer.removeSectionBox());
+  await quiet(api.viewer.removeSectionPlanes());
 }
 
 async function sectionPlane(along) {
-  const info = $("sectionInfo");
   try {
-    const a = await within(sectionAxis());
-    if (a === "tidsavbrudd") throw Error("avgrensningsboks svarte ikke");
-    // Lengdesnitt: normal vinkelrett på renna i plan. Tverrsnitt: normal langs renna.
-    const n = along ? { x: -a.d.y, y: a.d.x } : { x: a.d.x, y: a.d.y };
-    const text = sectionText(a, along ? "Lengdesnitt" : "Tverrsnitt");
-    await within(api.viewer.removeSectionBox().catch(() => {}));
-    await within(api.viewer.removeSectionPlanes());
+    const a = await objectAxis(sectionTarget, sectionFlip);
+    // Lengdesnitt: loddrett plan gjennom aksen. Tverrsnitt: loddrett plan på tvers,
+    // ved minste overdekning når IFC-en har det punktet (samme sted som prinsippsnittet).
+    const normal = along ? { x: -a.d.y, y: a.d.x, z: 0 } : { x: a.d.x, y: a.d.y, z: 0 };
+    const cp = a.culvert?.coverPoint;
+    const point = !along && a.exact && cp ? onAxis(a, cp) : a.c;
+    await removeSections();
     await within(
       api.viewer.addSectionPlane({
-        directionX: n.x,
-        directionY: n.y,
+        directionX: normal.x,
+        directionY: normal.y,
         directionZ: 0,
-        positionX: a.c.x * 1000,
-        positionY: a.c.y * 1000,
-        positionZ: a.c.z * 1000,
+        positionX: point.x * 1000,
+        positionY: point.y * 1000,
+        positionZ: point.z * 1000,
       }),
     );
-    info.textContent = text;
+    lastSection = { along, point, normal, a };
+    viewSide = 1;
+    $("view").disabled = false;
+    const where = !along && a.exact && cp ? " ved minste overdekning" : "";
+    setStatus(axisText(a, (along ? "Lengdesnitt" : "Tverrsnitt") + where));
   } catch (e) {
-    info.textContent = "Kunne ikke lage snitt: " + e.message;
+    setStatus("Kunne ikke lage snitt: " + e.message, true);
   }
 }
 
 async function sectionBox() {
   try {
-    const a = await sectionAxis();
+    const a = await objectAxis(sectionTarget, sectionFlip);
     const t = Math.atan2(a.d.y, a.d.x);
-    await within(api.viewer.removeSectionPlanes().catch(() => {}));
-    await within(api.viewer.removeSectionBox().catch(() => {}));
-    await within(api.viewer.addSectionBox({
-      positionX: a.c.x * 1000,
-      positionY: a.c.y * 1000,
-      positionZ: a.c.z * 1000,
-      sizeX: (a.len + 4) * 1000,
-      sizeY: 6000,
-      sizeZ: (a.ez + 6) * 1000,
-      rotationX: 0,
-      rotationY: 0,
-      rotationZ: Math.sin(t / 2),
-      rotationW: Math.cos(t / 2),
-    }));
-    $("sectionInfo").textContent = sectionText(a, "Snittboks");
+    // Høyde fra under røret til over vegen, når toppen av vegen er kjent.
+    const top = a.culvert?.coverPoint?.top ?? a.zHigh + 2;
+    const zMin = a.zLow - 1.5,
+      zMax = Math.max(top, a.zHigh) + 1.5;
+    await removeSections();
+    await within(
+      api.viewer.addSectionBox({
+        positionX: a.c.x * 1000,
+        positionY: a.c.y * 1000,
+        positionZ: ((zMin + zMax) / 2) * 1000,
+        sizeX: (a.len + 4) * 1000,
+        sizeY: 6000,
+        sizeZ: (zMax - zMin) * 1000,
+        rotationX: 0,
+        rotationY: 0,
+        rotationZ: Math.sin(t / 2),
+        rotationW: Math.cos(t / 2),
+      }),
+    );
+    lastSection = { box: true, point: a.c, normal: { x: -a.d.y, y: a.d.x, z: 0 }, a };
+    viewSide = 1;
+    $("view").disabled = false;
+    setStatus(axisText(a, "Snittboks"));
   } catch (e) {
-    $("sectionInfo").textContent = "Kunne ikke lage snittboks: " + e.message;
+    setStatus("Kunne ikke lage snittboks: " + e.message, true);
   }
 }
 
-async function clearSections() {
-  if (!api) return;
-  await within(api.viewer.removeSectionPlanes().catch(() => {}));
-  await within(api.viewer.removeSectionBox().catch(() => {}));
-  $("sectionInfo").textContent = "Snitt fjernet";
+// ---------- Kamera ----------
+// Workspace API har to måter å styre kameraretningen på: lookAt (eldre) og
+// yaw/pitch (nyere, konvensjonen er ikke dokumentert). Panelet prøver lookAt
+// først, leser kameraet tilbake og kontrollerer retningen. Virker ikke det,
+// prøves de vanlige yaw-konvensjonene. Metoden som virker, huskes.
+function cameraDirection(cam) {
+  if (cam?.lookAt && cam?.position) {
+    const v = {
+      x: cam.lookAt.x - cam.position.x,
+      y: cam.lookAt.y - cam.position.y,
+      z: cam.lookAt.z - cam.position.z,
+    };
+    const l = Math.hypot(v.x, v.y, v.z);
+    if (l > 1e-6) return { x: v.x / l, y: v.y / l, z: v.z / l };
+  }
+  const q = cam?.quaternion;
+  if (q) {
+    // Kameraet ser langs lokal −Z: v' = q · (0, 0, −1) · q⁻¹
+    return {
+      x: -2 * (q.x * q.z + q.w * q.y),
+      y: -2 * (q.y * q.z - q.w * q.x),
+      z: -(1 - 2 * (q.x * q.x + q.y * q.y)),
+    };
+  }
+  return null;
+}
+
+function cameraFor(method, pos, look, dir) {
+  if (method === "lookAt")
+    return { position: pos, lookAt: look, upDirection: { x: 0, y: 0, z: 1 } };
+  const h = Math.atan2(dir.y, dir.x);
+  const yaw = { yawA: h, yawB: h - Math.PI / 2, yawC: Math.PI / 2 - h, yawD: -h }[method];
+  return { position: pos, yaw, pitch: Math.asin(Math.max(-1, Math.min(1, dir.z))) };
+}
+
+async function lookAlong(look, dir, dist) {
+  const pos = offset(look, dir, -dist);
+  const tries = cameraMethod ? [cameraMethod] : ["lookAt", "yawA", "yawB", "yawC", "yawD"];
+  for (const m of tries) {
+    try {
+      await within(api.viewer.setCamera(cameraFor(m, pos, look, dir), { animationTime: 0 }));
+    } catch {
+      continue; // denne måten avvises av API-et; prøv neste
+    }
+    if (cameraMethod) return true;
+    const got = cameraDirection(await within(api.viewer.getCamera()).catch(() => null));
+    if (!got) {
+      cameraMethod = m; // kan ikke kontrolleres; godta
+      return true;
+    }
+    if (got.x * dir.x + got.y * dir.y + got.z * dir.z > 0.98) {
+      cameraMethod = m;
+      return true;
+    }
+  }
+  cameraMethod = null;
+  await quiet(api.viewer.setCamera(cameraFor("lookAt", pos, look, dir), { animationTime: 0 }));
+  return false;
+}
+
+async function viewSection() {
+  if (!lastSection) return setStatus("Lag et snitt først.");
+  try {
+    const { along, box, point, normal, a } = lastSection;
+    // Lengdesnitt og snittboks sees fra siden, tverrsnittet langs røret.
+    const dir = { x: normal.x * viewSide, y: normal.y * viewSide, z: 0 };
+    const Do = a.culvert?.Do || 1;
+    const dist = along || box ? Math.max(a.len * 1.2, 10) : Math.max(Do * 10, 10);
+    const look = along || box ? { ...a.c, z: a.c.z + 1 } : { ...point, z: point.z + 0.5 };
+    const ok = await lookAlong(look, dir, dist);
+    setStatus(
+      (ok ? "Kameraet ser rett på snittet" : "Kameraretningen kunne ikke kontrolleres") +
+        ". Trykk igjen for å se fra andre siden.",
+    );
+    viewSide = -viewSide;
+  } catch (e) {
+    setStatus("Kunne ikke flytte kameraet: " + e.message, true);
+  }
 }
 
 $("along").onclick = () => sectionPlane(true);
 $("across").onclick = () => sectionPlane(false);
 $("box").onclick = sectionBox;
-$("clearSection").onclick = clearSections;
+$("view").onclick = viewSection;
 $("flip").onclick = () => {
   sectionFlip = !sectionFlip;
-  $("sectionInfo").textContent =
-    "Retning byttet. Trykk på ønsket snitt på nytt.";
+  setStatus("Retning byttet. Trykk på ønsket snitt på nytt.");
+};
+$("clearSection").onclick = async () => {
+  if (!api) return;
+  await removeSections();
+  for (const fn of hooks.clear) await fn();
+  lastSection = null;
+  $("view").disabled = true;
+  setStatus("Snitt og mål fjernet");
 };

@@ -1,5 +1,17 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+// Modulene (snitt, mål, kontroll) melder seg på her: target = valgt objekt,
+// event = hendelser fra Connect, connect = API-et er klart.
+const hooks = { target: [], event: [], connect: [], clear: [] };
+function emit(kind, ...args) {
+  for (const fn of hooks[kind]) {
+    try {
+      fn(...args);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+}
 const local = window.parent === window;
 const img = $("drawing"),
   stage = $("stage"),
@@ -97,21 +109,33 @@ stage.onkeydown = (e) => {
   e.preventDefault();
   transform();
 };
-new ResizeObserver(transform).observe(stage);
+// Høyden på tegningsfeltet følger tegningens format, slik at en liggende
+// tegning fyller bredden uten tomrom over og under.
+function sizeStage() {
+  const r = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
+  if (img.hidden || !r) return stage.style.removeProperty("--stage-h");
+  const h = Math.min(Math.max(stage.clientWidth / r, 220), window.innerHeight * 0.8);
+  stage.style.setProperty("--stage-h", Math.round(h) + "px");
+}
+new ResizeObserver(() => {
+  sizeStage();
+  transform();
+}).observe(stage);
 function clearImage(message) {
   img.hidden = true;
-  img.onerror = null;
+  img.onerror = img.onload = null;
   img.removeAttribute("src");
   if (url) URL.revokeObjectURL(url);
   url = null;
   drag = null;
   fit();
+  sizeStage();
   $("message").textContent = message;
   $("origin").textContent = "";
   for (const id of ["in", "out", "fit"]) $(id).disabled = true;
 }
 function reset(meta, msg) {
-  window.setSectionTarget?.(null);
+  emit("target", null);
   drawings = [];
   choice.hidden = true;
   choice.replaceChildren();
@@ -129,6 +153,7 @@ function display() {
     url = URL.createObjectURL(blob);
     img.onerror = () =>
       clearImage("Nettleseren kunne ikke vise SVG-tegningen.");
+    img.onload = sizeStage;
     img.src = url;
     img.hidden = false;
     for (const id of ["in", "out", "fit"]) $(id).disabled = false;
@@ -148,6 +173,7 @@ function render(obj, id) {
   const props = (obj.properties || []).flatMap((p) => p.properties || []);
   const name =
     obj.name ||
+    obj.product?.name ||
     props.find((p) => key(p.name) === "name" || key(p.name) === "navn")?.value;
   $("meta").textContent = [name, obj.class, "ID " + id]
     .filter(Boolean)
@@ -234,12 +260,13 @@ async function update() {
         "Fant ingen objektdata. Kontroller at modellen er ferdig lastet.",
       );
     render(obj, id);
-    window.setSectionTarget?.({
+    emit("target", {
       modelId,
       id,
       position: obj.position,
-      properties: obj.properties,
-      name: obj.name || obj.product?.name,
+      properties: obj.properties || [],
+      name: obj.name || obj.product?.name || "",
+      cls: obj.class || "",
     });
   } catch {
     if (token === revision)
@@ -250,7 +277,7 @@ async function update() {
   }
 }
 function selectionChanged(event, data) {
-  window.onViewerEvent?.(event, data);
+  emit("event", event, data);
   if (event !== "viewer.onSelectionChanged" || !api) return;
   ++revision;
   reset("Leser utvalg", "Henter egenskaper …");
@@ -270,15 +297,17 @@ async function start() {
     const timeout = new Promise((_, reject) =>
       setTimeout(() => reject(Error("Tidsavbrudd")), 15000),
     );
-    const script = document.createElement("script");
-    script.src =
-      "https://components.connect.trimble.com/trimble-connect-workspace-api/index.js";
-    const ready = new Promise((resolve, reject) => {
-      script.onload = resolve;
-      script.onerror = reject;
-    });
-    document.head.append(script);
-    await Promise.race([ready, timeout]);
+    if (!window.TrimbleConnectWorkspace) {
+      const script = document.createElement("script");
+      script.src =
+        "https://components.connect.trimble.com/trimble-connect-workspace-api/index.js";
+      const ready = new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = reject;
+      });
+      document.head.append(script);
+      await Promise.race([ready, timeout]);
+    }
     api = await Promise.race([
       TrimbleConnectWorkspace.connect(window.parent, selectionChanged),
       timeout,
@@ -286,7 +315,7 @@ async function start() {
     if (!api.viewer?.getSelection || !api.viewer?.getObjectProperties)
       throw Error("Viewer API mangler");
     $("mode").textContent = "Tilkoblet";
-    $("sections").hidden = !api.viewer.addSectionPlane;
+    emit("connect", api);
     await update();
   } catch {
     api = null;
@@ -299,4 +328,7 @@ async function start() {
     $("refresh").disabled = false;
   }
 }
-start();
+// Start når alle skript er lastet, slik at modulene har meldt seg på.
+if (document.readyState === "loading")
+  document.addEventListener("DOMContentLoaded", start);
+else start();

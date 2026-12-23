@@ -126,7 +126,8 @@ button:disabled {
 }
 #stage {
   position: relative;
-  flex: 1 0 max(250px, calc(100dvh - 390px));
+  flex: 0 0 auto;
+  height: var(--stage-h, 220px);
   border: 1px solid #ccd9e1;
   border-radius: 7px;
   overflow: hidden;
@@ -205,23 +206,43 @@ summary {
     padding: 0 9px;
   }
 }
-#sections {
-  border-top: 1px solid #dde6eb;
-  padding-top: 4px;
+details.panel {
+  padding: 10px 0;
 }
-#sections .tools {
+details.panel > summary {
+  margin-bottom: 4px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin: 8px 0;
-  flex-wrap: wrap;
 }
-#sectionInfo {
+.grid button {
+  padding: 7px 4px;
+  font-size: 13px;
+}
+.grid .span {
+  grid-column: 1 / -1;
+}
+#flip:not([hidden]) + .span {
+  grid-column: span 2;
+}
+.info {
   font-size: 12px;
   color: #516778;
   text-align: center;
   overflow-wrap: anywhere;
-  padding-bottom: 8px;
+}
+.info:empty {
+  display: none;
+}
+.info.warn {
+  color: #a00;
+  font-weight: 600;
 }
 .warnbox {
-  margin: 8px 0 4px;
+  margin: 0 0 10px;
   padding: 8px 10px;
   border: 1px solid #e0a0a0;
   border-radius: 6px;
@@ -230,7 +251,45 @@ summary {
   font-size: 13px;
   font-weight: 600;
 }
-#sectionInfo.warn {
-  color: #a00;
-  font-weight: 600;
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+  color: inherit;
+  font-weight: 500;
+}
+label.check input {
+  width: auto;
+  margin: 0;
+}
+#culverts {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+#culverts button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 7px 9px;
+  text-align: left;
+  font-weight: 500;
+  border-left: 4px solid #c5d1da;
+}
+#culverts button.ok {
+  border-left-color: #2e9e5b;
+}
+#culverts button.bad {
+  border-left-color: #d62828;
+  background: #fdf1f1;
+  color: #8a0000;
+}
+#culverts .num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

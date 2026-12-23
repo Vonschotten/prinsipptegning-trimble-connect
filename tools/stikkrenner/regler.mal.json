@@ -1,0 +1,105 @@
+{
+  "_merknad": "Mal. Kopier til regler.json (holdes utenfor git) og fyll inn verdiene fra prosjektets prinsipptegning for stikkrenner. Felt med null må fylles ut før generer.py kan kjøres.",
+  "kilde": null,
+  "prosjekt": null,
+  "parsell": null,
+  "frostsikringsdybde_m": null,
+  "overdekning_krav_m": null,
+  "beskyttelseslag_mm": null,
+  "over_ror_for_trafikk_mm": null,
+  "hf_mm": {
+    "_merknad": "hf (tykkelse på frostsikringen) per DN, f.eks. \"600\": 330"
+  },
+  "hf_antatt_under_600_mm": null,
+  "fundament_mm": [
+    {
+      "dn_under": null,
+      "meget_fast": null,
+      "fast": null
+    },
+    {
+      "dn_til_og_med": null,
+      "meget_fast": null,
+      "fast": null
+    },
+    {
+      "meget_fast": null,
+      "fast": null
+    }
+  ],
+  "arbeidsbredde_mm": [
+    {
+      "utvendig_til_og_med": null,
+      "bredde": null
+    },
+    {
+      "bredde": null
+    }
+  ],
+  "materialer": {
+    "dn_under_400": {
+      "sidefylling": null,
+      "fundament": null,
+      "komprimering_mm": null
+    },
+    "dn_fra_400": {
+      "sidefylling": null,
+      "fundament": null,
+      "komprimering_mm": null
+    }
+  },
+  "utkiling_helning": [
+    {
+      "helning": null,
+      "fartsgrense": null
+    }
+  ],
+  "tabell_omfylling": null,
+  "materiale_regel_gjelder": null,
+  "vegflater": {
+    "_merknad": "Navn på lag i vegmodellene (siste del av objektnavnet). «indre» regnes ikke som topp veg, «konstruksjon» er vegoverbygningen, «bunn» er undersiden av overbygningen.",
+    "indre": [
+      "InCut",
+      "OnTerrain",
+      "OnFill",
+      "ConstructionPit",
+      "Subgrade",
+      "Forsterk",
+      "Bærelag",
+      "Bindlag",
+      "Filterlag",
+      "RockCut",
+      "vgrensninger",
+      "Hjelpeflate"
+    ],
+    "konstruksjon": [
+      "Slitelag",
+      "Bindlag",
+      "Bærelag",
+      "Forsterk",
+      "Filterlag"
+    ],
+    "bunn": [
+      "OnFill",
+      "InCutSoil",
+      "InCutRock",
+      "Subgrade",
+      "OnTerrain"
+    ],
+    "trafikk": "Slitelag",
+    "berg": "InCutRock"
+  },
+  "objektnavn": {
+    "ror": "Stikkrenne",
+    "bunnlinje": "Stikkrenne_BunnInnv"
+  },
+  "egenskaper": {
+    "dimensjon": "GH13_Dimensjon",
+    "materiale": "GH14_Rørmateriale",
+    "trykklasse": "GH15_Trykklasse",
+    "merknad_inneholder": "Bemerkning"
+  },
+  "veger": {
+    "_merknad": "Valgfritt: visningsnavn per vegmodell, f.eks. \"Modellnavn\": \"Modellnavn (vegnavn)\""
+  }
+}

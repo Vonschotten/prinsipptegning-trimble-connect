@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+*.pyc
+# Prosjektets regler og alle prosjektfiler holdes utenfor det offentlige repoet
+tools/stikkrenner/regler.json
+*.ifc
+*.ifczip
+*.pdf

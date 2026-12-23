@@ -8,7 +8,7 @@
       content="default-src 'none'; script-src 'self' https://components.connect.trimble.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"
     />
     <title>Prinsipptegning</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=10" />
   </head>
   <body>
     <main>
@@ -46,6 +46,7 @@
           ↻
         </button>
       </section>
+      <div id="coverWarn" class="warnbox" role="alert" hidden></div>
       <select
         id="choice"
         hidden
@@ -71,25 +72,38 @@
         <button id="fit">Tilpass</button>
       </div>
       <div id="origin"></div>
-      <section id="sections" hidden>
-        <div id="coverWarn" class="warnbox" hidden></div>
-        <div class="tools">
+      <details id="sections" class="panel" open hidden>
+        <summary>Snitt og mål</summary>
+        <div class="grid">
           <button id="along" disabled>Lengdesnitt</button
-          ><button id="across" disabled>Tverrsnitt</button
-          ><button id="box" disabled>Snittboks</button>
-        </div>
-        <div class="tools">
-          <button id="flip" disabled title="Bytt retning hvis snittet havner på tvers">
+          ><button id="across" disabled title="Ved minste overdekning når IFC-en har punktet">
+            Tverrsnitt</button
+          ><button id="box" disabled>Snittboks</button
+          ><button id="dims" disabled title="Lengde, fall og koter ved innløp og utløp">
+            Mål</button
+          ><button id="cover" disabled title="Minste overdekning fra topp rør utvendig til topp veg">
+            Overdekning</button
+          ><button id="view" disabled title="Se rett på siste snitt. Trykk igjen for å se fra andre siden.">
+            Se snittet</button
+          ><button id="flip" disabled hidden title="Bytt retning hvis snittet havner på tvers">
             ⇄ Bytt retning</button
-          ><button id="clearSection">Fjern snitt og mål</button>
+          ><button id="clearSection" class="span">Fjern snitt og mål</button>
         </div>
-        <div class="tools">
-          <button id="dims" disabled>Mål</button
-          ><button id="cover" disabled title="Trykk, og klikk deretter på vegoverflaten over røret">
-            Overdekning</button>
+        <div id="sectionInfo" class="info" aria-live="polite"></div>
+      </details>
+      <details id="control" class="panel" hidden>
+        <summary>Kontroll av stikkrenner</summary>
+        <div class="grid">
+          <button id="scan">Les inn</button
+          ><button id="colorize" disabled>Fargekart</button
+          ><button id="uncolor" disabled>Nullstill farger</button>
         </div>
-        <div id="sectionInfo" aria-live="polite"></div>
-      </section>
+        <label class="check"
+          ><input type="checkbox" id="onlyBad" /> Vis bare avvik</label
+        >
+        <div id="controlInfo" class="info" aria-live="polite"></div>
+        <ul id="culverts"></ul>
+      </details>
       <details id="settings">
         <summary>IFC-egenskaper</summary>
         <label for="field">Navn på egenskap (flere med komma)</label
@@ -100,10 +114,12 @@
         <p id="available"></p>
       </details>
     </main>
-    <script src="demo.js"></script>
-    <script src="svg.js?v=9"></script>
-    <script src="app.js?v=9"></script>
-    <script src="section.js?v=8"></script>
-    <script src="measure.js?v=8"></script>
+    <script src="demo.js?v=10"></script>
+    <script src="svg.js?v=10"></script>
+    <script src="app.js?v=10"></script>
+    <script src="geo.js?v=10"></script>
+    <script src="section.js?v=10"></script>
+    <script src="measure.js?v=10"></script>
+    <script src="control.js?v=10"></script>
   </body>
 </html>

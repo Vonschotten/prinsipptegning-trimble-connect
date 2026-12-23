@@ -1,0 +1,11 @@
+{
+  "name": "prinsipptegning-trimble-connect",
+  "private": true,
+  "description": "Prinsipptegning-panelet for Trimble Connect. Testene kjører panelet mot en simulert Workspace API.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}

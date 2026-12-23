@@ -1,6 +1,6 @@
 {
   "title": "Prinsipptegning",
-  "description": "Vis SVG fra en IFC-egenskap på valgt objekt.",
+  "description": "Viser prinsipptegninger og kumbilder fra IFC-egenskaper, lager snitt og mål for stikkrenner og kontrollerer overdekningen.",
   "url": "https://vonschotten.github.io/prinsipptegning-trimble-connect/index.html",
   "icon": "https://vonschotten.github.io/prinsipptegning-trimble-connect/icon.svg",
   "type": "panel",
